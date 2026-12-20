@@ -100,6 +100,7 @@ export const createTrainingsServerApi: ApiFactory<
         type: 'custom',
         reps: set.repetitions,
         weight: set.weight,
+        effort: set.effort ?? null,
       };
     });
   };
@@ -130,6 +131,7 @@ export const createTrainingsServerApi: ApiFactory<
             id: it.id,
             repetitions: it.reps,
             weight: it.weight,
+            effort: it.effort ?? null,
             timestamptz: converUTCtoTimeZoned(it.date),
           })) ?? [],
       })) as CompletedTrainingExcercise[];

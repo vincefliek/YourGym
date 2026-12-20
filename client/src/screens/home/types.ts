@@ -1,6 +1,7 @@
 import {
   CompletedTraining,
   CompletedSet,
+  EffortLabel,
   TimestampTZ,
 } from '../../model/types';
 
@@ -17,6 +18,7 @@ export interface HomeProps {
   onDeleteCompletedTraining: (trainingId: string) => void;
   getDateAndTime: (timestamptz: TimestampTZ) => DateAndTime;
   createSetsPreview: (sets: CompletedSet[]) => string;
+  getEffortLabel: (rpe: CompletedSet['effort']) => EffortLabel | null;
 }
 
 export interface HomeController {
@@ -27,4 +29,5 @@ export interface HomeController {
   onDeleteCompletedTraining: (trainingId: string) => void;
   getDateAndTime: (timestamptz: TimestampTZ) => DateAndTime;
   createSetsPreview: (sets: CompletedSet[]) => string;
+  getEffortLabel: (rpe: CompletedSet['effort']) => EffortLabel | null;
 }

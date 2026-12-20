@@ -1,6 +1,13 @@
 import React from 'react';
+import classnames from 'classnames';
 
-import { Button, Input, Layout, NavbarContainer } from '../../components';
+import {
+  Button,
+  EffortTag,
+  Input,
+  Layout,
+  NavbarContainer,
+} from '../../components';
 import {
   DoneIcon,
   BackArrowIcon,
@@ -9,7 +16,13 @@ import {
 } from '../../components/icons';
 import { connect, requireData } from '../../utils';
 import { controller } from './controller';
-import { Exercise as ExerciseType, Set, Training } from '../../model/types';
+import {
+  Exercise as ExerciseType,
+  Set,
+  EffortLabel,
+  EffortOption,
+  Training,
+} from '../../model/types';
 
 import style from './style.module.scss';
 
@@ -29,6 +42,9 @@ interface Props {
   onChangeWeight: (exerciseId: string, setId: string, value: number) => void;
   onDoneSet: (trainingId: string, exerciseId: string, set: Set) => void;
   onResetDoneSet: (trainingId: string, exerciseId: string, set: Set) => void;
+  effortOptions: ReadonlyArray<EffortOption>;
+  getEffortLabel: (rpe: Set['effort']) => EffortLabel | null;
+  onChangeEffort: (exerciseId: string, set: Set, label: EffortLabel) => void;
   onExerciseNext: (training: Training, exercise: ExerciseType) => void;
   onExercisePrev: (training: Training, exercise: ExerciseType) => void;
   onNoData: () => void;
@@ -87,6 +103,33 @@ class PureExercise extends React.Component<Props> {
           </div>
         )}
       </NavbarContainer>
+    );
+  };
+
+  renderEffort = (exercise: ExerciseType, set: Set) => {
+    const { effortOptions, getEffortLabel, onChangeEffort } = this.props;
+    const selectedLabel = getEffortLabel(set.effort);
+
+    return (
+      <div className={style.effort} data-testid="set-effort">
+        {effortOptions.map(({ label: effort }) => {
+          const isSelected = selectedLabel === effort;
+          return (
+            <Button
+              key={effort}
+              skin="zero-style"
+              aria-pressed={isSelected}
+              className={classnames(style.effortOption, style[effort], {
+                [style.selected]: isSelected,
+              })}
+              onClick={() => onChangeEffort(exercise.id, set, effort)}
+              data-testid={`set-effort-${effort}-button`}
+            >
+              {effort}
+            </Button>
+          );
+        })}
+      </div>
     );
   };
 
@@ -157,6 +200,7 @@ class PureExercise extends React.Component<Props> {
                   )
                 ) : null}
               </div>
+              {isInProgress && set.done && this.renderEffort(exercise, set)}
             </li>
           );
         })}
@@ -165,7 +209,7 @@ class PureExercise extends React.Component<Props> {
   };
 
   renderSetsHistory = () => {
-    const { setsHistory } = this.props;
+    const { setsHistory, getEffortLabel } = this.props;
     return (
       <div className={style.history}>
         <div className={style.historyUnit}>History</div>
@@ -188,6 +232,11 @@ class PureExercise extends React.Component<Props> {
                         <div className={style.setPreview}>
                           <div className={style.setUnit}>
                             <b>№{index + 1}</b> {set.repetitions}x{set.weight}kg
+                            <EffortTag
+                              label={getEffortLabel(set.effort)}
+                              className={style.historyEffortTag}
+                              data-testid="set-history-effort"
+                            />
                           </div>
                           <div className={style.setTime}>{set.time}</div>
                         </div>
@@ -240,6 +289,9 @@ export const Exercise = connect<any, Props>(
     onChangeWeight: ctrl.onChangeWeight,
     onDoneSet: ctrl.onDoneSet,
     onResetDoneSet: ctrl.onResetDoneSet,
+    effortOptions: ctrl.getEffortOptions(),
+    getEffortLabel: ctrl.getEffortLabel,
+    onChangeEffort: ctrl.onChangeEffort,
     onExerciseNext: ctrl.onExerciseNext,
     onExercisePrev: ctrl.onExercisePrev,
     onNoData: ctrl.onNoData,

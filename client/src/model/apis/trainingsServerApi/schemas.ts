@@ -59,6 +59,10 @@ const sr_completedExercise = {
     weight: {
       type: 'number',
     },
+    // RPE
+    effort: {
+      type: ['number', 'null'],
+    },
     created_at: {
       type: 'string',
     },
@@ -133,6 +137,12 @@ const sw_completedExercise = {
     },
     weight: {
       type: 'number',
+    },
+    // RPE
+    effort: {
+      type: ['number', 'null'],
+      minimum: 1,
+      maximum: 10,
     },
     date: {
       type: 'string',

@@ -531,6 +531,7 @@ export const createTrainingsApi: ApiFactory<
               id: uuidv4(),
               repetitions: set.repetitions,
               weight: set.weight,
+              effort: set.effort ?? null,
               timestamptz: getTimestampWithTimeZone(new Date()),
             }),
           };

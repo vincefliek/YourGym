@@ -35,6 +35,7 @@
 
 .set {
   display: flex;
+  flex-direction: column;
   & + & {
     margin-top: 20px;
   }
@@ -120,4 +121,48 @@
 
 .setTime {
   flex: 0 0 auto;
+}
+
+.effort {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 10px 0;
+}
+
+.effortOption.effortOption {
+  min-width: 64px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: 1px solid colors.$regular;
+  background: transparent;
+  color: colors.$regular;
+  font-size: 14px;
+  font-family: fonts.$nunito;
+  cursor: pointer;
+  opacity: 0.6;
+  -webkit-tap-highlight-color: transparent;
+
+  &.selected {
+    opacity: 1;
+    color: #fff;
+    &.easy {
+      background: #12a512;
+      border-color: #12a512;
+    }
+    &.ok {
+      background: #d08c00;
+      border-color: #d08c00;
+    }
+    &.hard {
+      background: #d32f2f;
+      border-color: #d32f2f;
+    }
+  }
+}
+
+.historyEffortTag {
+  margin-left: 8px;
+  vertical-align: middle;
 }

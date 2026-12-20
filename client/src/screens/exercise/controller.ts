@@ -1,7 +1,14 @@
 import toNumber from 'lodash/toNumber';
 
 import { AppContext } from '../../types';
-import { Exercise, Training, Set, CompletedTraining } from '../../model/types';
+import { effort as effortUtils } from '../../utils';
+import {
+  Exercise,
+  Training,
+  Set,
+  EffortLabel,
+  CompletedTraining,
+} from '../../model/types';
 
 export const controller = (serviceLocator: AppContext['serviceLocator']) => {
   const { getStoreData } = serviceLocator.getStore();
@@ -85,6 +92,15 @@ export const controller = (serviceLocator: AppContext['serviceLocator']) => {
     onDoneSet: async (trainingId: string, exerciseId: string, set: Set) => {
       changeSet(exerciseId, set.id, { done: true });
     },
+    onChangeEffort: (exerciseId: string, set: Set, label: EffortLabel) => {
+      const isSelected = effortUtils.rpeToEffortLabel(set.effort) === label;
+      // tapping the already selected effort clears it (it's optional)
+      changeSet(exerciseId, set.id, {
+        effort: isSelected ? null : effortUtils.effortLabelToRpe(label),
+      });
+    },
+    getEffortOptions: () => effortUtils.EFFORT_OPTIONS,
+    getEffortLabel: (rpe: Set['effort']) => effortUtils.rpeToEffortLabel(rpe),
     onResetDoneSet: async (
       trainingId: string,
       exerciseId: string,
@@ -152,6 +168,7 @@ export const controller = (serviceLocator: AppContext['serviceLocator']) => {
               id: set.id,
               repetitions: set.repetitions,
               weight: set.weight,
+              effort: set.effort,
               time: trainingsApi.create.timePreview(set.timestamptz),
             })),
           };

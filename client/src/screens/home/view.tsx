@@ -7,6 +7,7 @@ import {
   Navbar,
   Paper,
   Collapse,
+  EffortTag,
   TrainingProgressCard,
 } from '../../components';
 import {
@@ -87,6 +88,7 @@ const PureHome: React.FC<HomeProps> = (props) => {
     signup,
     onDeleteCompletedTraining,
     createSetsPreview,
+    getEffortLabel,
   } = props;
 
   const [expandedTrainingId, setExpandedTrainingId] = React.useState<
@@ -160,7 +162,16 @@ const PureHome: React.FC<HomeProps> = (props) => {
                           <div key={ex.id} className={style.exerciseRow}>
                             <div className={style.exerciseName}>{ex.name}</div>
                             <div className={style.exerciseSets}>
-                              {createSetsPreview(ex.sets)}
+                              {ex.sets.map((set, index) => (
+                                <React.Fragment key={set.id}>
+                                  {index > 0 && ' - '}
+                                  {createSetsPreview([set])}
+                                  <EffortTag
+                                    label={getEffortLabel(set.effort)}
+                                    data-testid="completed-set-effort"
+                                  />
+                                </React.Fragment>
+                              ))}
                             </div>
                           </div>
                         );
@@ -222,5 +233,6 @@ export const Home = connect<HomeController, HomeProps>(
     signup: ctrl.signup,
     getDateAndTime: ctrl.getDateAndTime,
     createSetsPreview: ctrl.createSetsPreview,
+    getEffortLabel: ctrl.getEffortLabel,
   }),
 )(PureHome);

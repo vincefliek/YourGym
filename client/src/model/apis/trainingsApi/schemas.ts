@@ -62,6 +62,12 @@ export const setSchema = {
     time: {
       type: 'string',
     },
+    // RPE
+    effort: {
+      type: ['number', 'null'],
+      minimum: 1,
+      maximum: 10,
+    },
   },
   required: ['id', 'repetitions', 'weight'],
 };

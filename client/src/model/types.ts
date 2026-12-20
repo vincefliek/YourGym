@@ -8,12 +8,30 @@ import {
 export type TimestampTZ =
   `${string}-${string}-${string}T${string}:${string}:${string}+${string}:${string}`;
 
+/**
+ * Rate of Perceived Exertion, 1..10 (e.g. 8, 8.5, 9).
+ * This is how "effort" of a set is stored on every level (UI state, DB).
+ */
+export type Rpe = number;
+
+/**
+ * Human-friendly abstraction on top of `Rpe`,
+ * see `utils/effort` for the mapping.
+ */
+export type EffortLabel = 'easy' | 'ok' | 'hard';
+
+export interface EffortOption {
+  label: EffortLabel;
+  rpe: Rpe;
+}
+
 export interface Set {
   id: string;
   repetitions: number;
   weight: number;
   done: boolean;
   time?: TimestampTZ;
+  effort?: Rpe | null;
 }
 
 export interface Exercise {
@@ -374,6 +392,7 @@ export namespace ServerRead {
     type: 'custom' | string;
     reps: number;
     weight: number;
+    effort: Rpe | null;
   }
 }
 
@@ -391,6 +410,7 @@ export namespace ServerWrite {
     type: string;
     reps: number;
     weight: number;
+    effort: Rpe | null;
   }
 }
 

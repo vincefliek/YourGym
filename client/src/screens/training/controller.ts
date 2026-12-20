@@ -94,8 +94,12 @@ export const controller: Controller<ControllerReturnType> = (
                         set,
                       );
                     }
+                    // effort belongs to a single workout only,
+                    // so it's not kept in the template
+                    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                    const { effort, ...setWithoutEffort } = set;
                     return {
-                      ...set,
+                      ...setWithoutEffort,
                       done: false,
                     };
                   }),

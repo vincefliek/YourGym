@@ -4,6 +4,7 @@ import {
   TimestampTZ,
 } from '../../model/types';
 import { AppContext } from '../../types';
+import { effort as effortUtils } from '../../utils';
 import { HomeController } from './types';
 
 export const controller = (
@@ -78,6 +79,8 @@ export const controller = (
         })),
       );
     },
+    getEffortLabel: (rpe: CompletedSet['effort']) =>
+      effortUtils.rpeToEffortLabel(rpe),
   };
 };
 

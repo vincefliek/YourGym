@@ -14,6 +14,7 @@ export { TrainingProgressChart } from './TrainingProgressChart';
 export { DndList } from './DndList';
 export { ContextMenu } from './ContextMenu/view';
 export { ExerciseComparisonGrid } from './ExerciseComparisonGrid';
+export { EffortTag } from './EffortTag';
 
 export {
   Paper,

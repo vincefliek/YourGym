@@ -1,0 +1,1 @@
+export { EffortTag } from './view';
