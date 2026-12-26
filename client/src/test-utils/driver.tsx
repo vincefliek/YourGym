@@ -3,6 +3,7 @@ import {
   createFirstTemplateTraining,
   CreateFirstTemplateTrainingConfig,
 } from './createTemplateTraining';
+import { createTrainingPlan, previewTrainingPlan } from './createTrainingPlan';
 import { renderApp, RenderAppResult } from './renderApp';
 import {
   waitForByTestId,
@@ -19,6 +20,8 @@ export interface TestDriver {
       config?: CreateFirstTemplateTrainingConfig,
     ) => Promise<void>;
     consecutiveTemplateTraining: () => Promise<void>;
+    trainingPlan: typeof createTrainingPlan;
+    trainingPlanPreview: typeof previewTrainingPlan;
   };
   waitFor: {
     byTestId: typeof waitForByTestId;
@@ -35,6 +38,8 @@ export const createDriver = (): TestDriver => {
     create: {
       firstTemplateTraining: createFirstTemplateTraining,
       consecutiveTemplateTraining: createConsecutiveTemplateTraining,
+      trainingPlan: createTrainingPlan,
+      trainingPlanPreview: previewTrainingPlan,
     },
     waitFor: {
       byTestId: waitForByTestId,

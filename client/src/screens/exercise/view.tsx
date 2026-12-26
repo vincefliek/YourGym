@@ -3,10 +3,13 @@ import classnames from 'classnames';
 
 import {
   Button,
+  EffortHelp,
   EffortTag,
+  HelpButton,
   Input,
   Layout,
   NavbarContainer,
+  Paper,
 } from '../../components';
 import {
   DoneIcon,
@@ -14,13 +17,16 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
 } from '../../components/icons';
-import { connect, requireData } from '../../utils';
+import { connect, programFormat, requireData } from '../../utils';
 import { controller } from './controller';
 import {
+  AutoregulatedBlock,
   Exercise as ExerciseType,
   Set,
   EffortLabel,
   EffortOption,
+  ProgramApi,
+  SetPlan,
   Training,
 } from '../../model/types';
 
@@ -42,6 +48,10 @@ interface Props {
   onChangeWeight: (exerciseId: string, setId: string, value: number) => void;
   onDoneSet: (trainingId: string, exerciseId: string, set: Set) => void;
   onResetDoneSet: (trainingId: string, exerciseId: string, set: Set) => void;
+  /** `null` when the workout wasn't started from the training plan */
+  programExercise: ReturnType<ProgramApi['get']['inProgressExercise']>;
+  programSessionName: string;
+  onAcceptOverPlan: (blockId: string) => void;
   effortOptions: ReadonlyArray<EffortOption>;
   getEffortLabel: (rpe: Set['effort']) => EffortLabel | null;
   onChangeEffort: (exerciseId: string, set: Set, label: EffortLabel) => void;
@@ -133,7 +143,7 @@ class PureExercise extends React.Component<Props> {
     );
   };
 
-  renderSets = () => {
+  renderSet = (set: Set, isPale = false) => {
     const {
       training,
       exercise,
@@ -144,67 +154,197 @@ class PureExercise extends React.Component<Props> {
       onChangeWeight,
     } = this.props;
 
+    const isDisabledInput = set.done || !isInProgress;
+
+    return (
+      <li
+        key={set.id}
+        className={classnames(style.set, { [style.pale]: isPale })}
+        data-testid="exercise-set"
+      >
+        <div className={style.setPreview}>
+          <div className={style.setRepetitions}>
+            <Input
+              type="number"
+              disabled={isDisabledInput}
+              value={set.repetitions}
+              data-testid="set-repetitions-input"
+              onBlur={(value) =>
+                onChangeRepetitions(exercise.id, set.id, Number(value))
+              }
+            />
+          </div>
+          <div>X</div>
+          <div className={style.setWeight}>
+            <Input
+              type="number"
+              disabled={isDisabledInput}
+              value={set.weight}
+              data-testid="set-weight-input"
+              onBlur={(value) =>
+                onChangeWeight(exercise.id, set.id, Number(value))
+              }
+            />
+          </div>
+          <div>kg</div>
+          {isInProgress ? (
+            set.done ? (
+              <Button
+                skin="text"
+                size="large"
+                font="indieFlower"
+                onClick={() => onResetDoneSet(training.id, exercise.id, set)}
+                data-testid="undo-set-button"
+              >
+                done
+              </Button>
+            ) : (
+              <Button
+                skin="icon"
+                size="large"
+                className={style.setDone}
+                onClick={() => onDoneSet(training.id, exercise.id, set)}
+                data-testid="done-set-button"
+              >
+                <DoneIcon />
+              </Button>
+            )
+          ) : null}
+        </div>
+        {isInProgress && set.done && this.renderEffort(exercise, set)}
+      </li>
+    );
+  };
+
+  /** sets of the training plan are shown by blocks, e.g. single + work sets */
+  renderPlanBlock = (planBlock: AutoregulatedBlock) => {
+    const { exercise, getEffortLabel, onAcceptOverPlan } = this.props;
+    const { block, overPlanKg, weight } = planBlock;
+    const sets = exercise.sets.filter((it) => it.plan?.blockId === block.id);
+    const nextSet = sets.find((it) => !it.done && !it.plan?.isEditedByUser);
+    const reason = nextSet?.plan?.reason;
+    const lastRequiredSet = sets.filter((it) => !it.plan?.isOptional).pop();
+    const isOptionalSetNeeded =
+      Boolean(lastRequiredSet?.done) &&
+      getEffortLabel(lastRequiredSet?.effort) === 'easy';
+
+    if (!sets.length) return null;
+
+    return (
+      <li key={block.id} className={style.planBlock} data-testid="plan-block">
+        <div className={style.planBlockName}>
+          {programFormat.formatBlockName(block)}, target{' '}
+          {programFormat.formatEffortTarget(block)}
+        </div>
+        <ul className={style.planBlockSets}>
+          {sets.map((set) => (
+            <React.Fragment key={set.id}>
+              {set.plan?.isOptional && !set.done && (
+                <li className={style.planHint}>
+                  {isOptionalSetNeeded
+                    ? 'The last set was easy, do one more'
+                    : 'Optional: only if the previous set was easy'}
+                </li>
+              )}
+              {this.renderSet(
+                set,
+                set.plan?.isOptional && !set.done && !isOptionalSetNeeded,
+              )}
+            </React.Fragment>
+          ))}
+        </ul>
+        {nextSet && reason && (
+          <div className={style.planHint} data-testid="plan-weight-reason">
+            {nextSet.weight > 0 && `Why ${nextSet.weight}: `}
+            {reason}
+          </div>
+        )}
+        {overPlanKg !== null && nextSet && (
+          <Button
+            skin="text"
+            size="medium"
+            font="nunito"
+            className={style.overPlanButton}
+            onClick={() => onAcceptOverPlan(block.id)}
+            data-testid="accept-over-plan-button"
+          >
+            All was easy last week: +{overPlanKg - weight} kg ({overPlanKg} kg)
+          </Button>
+        )}
+      </li>
+    );
+  };
+
+  renderSets = () => {
+    const { exercise, programExercise } = this.props;
+
+    if (!programExercise) {
+      return (
+        <ul className={style.sets}>
+          {exercise.sets.map((set) => this.renderSet(set))}
+        </ul>
+      );
+    }
+
+    const blockIds = programExercise.blocks.map((it) => it.block.id);
+    const isFromPlan = (plan?: SetPlan | null) =>
+      Boolean(plan && blockIds.includes(plan.blockId));
+
     return (
       <ul className={style.sets}>
-        {exercise.sets.map((set) => {
-          const isDisabledInput = set.done || !isInProgress;
-
-          return (
-            <li key={set.id} className={style.set}>
-              <div className={style.setPreview}>
-                <div className={style.setRepetitions}>
-                  <Input
-                    type="number"
-                    disabled={isDisabledInput}
-                    value={set.repetitions}
-                    onBlur={(value) =>
-                      onChangeRepetitions(exercise.id, set.id, Number(value))
-                    }
-                  />
-                </div>
-                <div>X</div>
-                <div className={style.setWeight}>
-                  <Input
-                    type="number"
-                    disabled={isDisabledInput}
-                    value={set.weight}
-                    onBlur={(value) =>
-                      onChangeWeight(exercise.id, set.id, Number(value))
-                    }
-                  />
-                </div>
-                <div>kg</div>
-                {isInProgress ? (
-                  set.done ? (
-                    <Button
-                      skin="text"
-                      size="large"
-                      font="indieFlower"
-                      onClick={() =>
-                        onResetDoneSet(training.id, exercise.id, set)
-                      }
-                      data-testid="undo-set-button"
-                    >
-                      done
-                    </Button>
-                  ) : (
-                    <Button
-                      skin="icon"
-                      size="large"
-                      className={style.setDone}
-                      onClick={() => onDoneSet(training.id, exercise.id, set)}
-                      data-testid="done-set-button"
-                    >
-                      <DoneIcon />
-                    </Button>
-                  )
-                ) : null}
-              </div>
-              {isInProgress && set.done && this.renderEffort(exercise, set)}
-            </li>
-          );
-        })}
+        {programExercise.blocks.map(this.renderPlanBlock)}
+        {exercise.sets
+          .filter((it) => !isFromPlan(it.plan))
+          .map((set) => this.renderSet(set))}
       </ul>
+    );
+  };
+
+  renderPlan = () => {
+    const { programExercise, programSessionName } = this.props;
+
+    if (!programExercise) return null;
+
+    const {
+      ref,
+      exercise: { note, blocks },
+    } = programExercise;
+
+    return (
+      <Paper
+        withBorder
+        p="sm"
+        className={style.plan}
+        data-testid="exercise-plan"
+      >
+        <div className={style.planHeader}>
+          <span className={style.planTitle}>
+            Week {ref.week}
+            {programSessionName && `, ${programSessionName}`}
+          </span>
+          <HelpButton
+            title="How weights are chosen"
+            data-testid="help-weights-button"
+          >
+            <p>
+              Mark the effort after every set. By it the app chooses the weight
+              for the next week from the range of the plan.
+            </p>
+            <EffortHelp />
+            <p>
+              You can always change the weight by hand, the app won’t touch it.
+            </p>
+          </HelpButton>
+        </div>
+        {blocks.map((block) => (
+          <div key={block.id} className={style.planTarget}>
+            <b>{programFormat.formatBlock(block)}</b>{' '}
+            {programFormat.formatEffortTarget(block)}
+            {block.restSec && `, ${programFormat.formatRest(block.restSec)}`}
+          </div>
+        ))}
+        {note && <div className={style.planNote}>{note}</div>}
+      </Paper>
     );
   };
 
@@ -265,6 +405,7 @@ class PureExercise extends React.Component<Props> {
         dataTestId="existing-exercise-screen"
       >
         <div className={style.screen}>
+          {this.renderPlan()}
           {areSets && this.renderSets()}
           {areSetsHistory && this.renderSetsHistory()}
         </div>
@@ -289,6 +430,9 @@ export const Exercise = connect<any, Props>(
     onChangeWeight: ctrl.onChangeWeight,
     onDoneSet: ctrl.onDoneSet,
     onResetDoneSet: ctrl.onResetDoneSet,
+    programExercise: ctrl.getProgramExercise(),
+    programSessionName: ctrl.getProgramSessionName(),
+    onAcceptOverPlan: ctrl.onAcceptOverPlan,
     effortOptions: ctrl.getEffortOptions(),
     getEffortLabel: ctrl.getEffortLabel,
     onChangeEffort: ctrl.onChangeEffort,

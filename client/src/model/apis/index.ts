@@ -7,6 +7,7 @@ import { createTrainingsServerApi } from './trainingsServerApi';
 import { createSyncApi } from './syncApi';
 import { createNotificationsApi } from './notificationsApi';
 import { createThemeApi } from './themeApi';
+import { createProgramApi } from './programApi';
 
 export const createAPIs = (tools: ApiTools) => {
   const accessTokenKey = '__yg_at_rt';
@@ -43,6 +44,7 @@ export const createAPIs = (tools: ApiTools) => {
     trainingsServerApi,
     notificationsApi,
   });
+  const programApi = createProgramApi(tools, { trainingsApi });
   const syncApi = createSyncApi(tools, {
     httpClientAPI,
     trainingsServerApi,
@@ -66,5 +68,6 @@ export const createAPIs = (tools: ApiTools) => {
     syncApi,
     notificationsApi,
     themeApi,
+    programApi,
   };
 };

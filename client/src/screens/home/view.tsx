@@ -8,6 +8,7 @@ import {
   Paper,
   Collapse,
   EffortTag,
+  ProgramCard,
   TrainingProgressCard,
 } from '../../components';
 import {
@@ -214,6 +215,7 @@ const PureHome: React.FC<HomeProps> = (props) => {
             </Button>
           </>
         )}
+        <ProgramCard />
         <TrainingProgressCard />
         {renderTrainings()}
       </div>

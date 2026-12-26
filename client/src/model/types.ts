@@ -32,6 +32,21 @@ export interface Set {
   done: boolean;
   time?: TimestampTZ;
   effort?: Rpe | null;
+  /** set only while a workout from a training plan is in progress */
+  plan?: SetPlan | null;
+}
+
+/** Link between a set in a workout and the block of the training plan */
+export interface SetPlan {
+  blockId: string;
+  /** weight chosen from the plan, before a one-time weight change */
+  prescribedKg: number | null;
+  /** why this weight, e.g. "last week ok → middle of the range" */
+  reason: string;
+  /** e.g. the 4th set, "only if the 3rd one was easy" */
+  isOptional: boolean;
+  /** weight or reps were changed by hand, the app doesn't touch them anymore */
+  isEditedByUser: boolean;
 }
 
 export interface Exercise {
@@ -65,7 +80,7 @@ export interface Training {
   exercises: Exercise[];
 }
 
-export type CompletedSet = Omit<Set, 'done' | 'time'> & {
+export type CompletedSet = Omit<Set, 'done' | 'time' | 'plan'> & {
   /**
    * time stamp with time zone
    * the same as in Postgres DB
@@ -98,7 +113,201 @@ export type ActiveTraining = Pick<
   'id' | 'name' | 'exercises' | 'timestamptz'
 > & {
   templateTrainingId?: string;
+  /** set only when the workout was started from a training plan */
+  programSession?: ProgramSessionRef | null;
 };
+
+/** Training plan: weeks -> sessions -> exercises -> blocks of sets */
+export interface Program {
+  id: string;
+  name: string;
+  status: 'active' | 'archived';
+  /** session slot (e.g. "day1") -> id of the `Training` filled by the plan */
+  templateIds: Record<string, string>;
+  lifts: ProgramLift[];
+  weeks: ProgramWeek[];
+  /** what has really happened, the current week is calculated from it */
+  events: ProgramEvent[];
+}
+
+export interface ProgramLift {
+  id: string;
+  /** the same name as in the list of exercises, templates and history */
+  name: string;
+  stepKg: number;
+  /** offer "+step" above the plan when the whole last week was easy */
+  allowOverPlan: boolean;
+  /** "hard" only in the last set still counts as "ok" */
+  hardLastSetOk: boolean;
+  /** "hard" top set makes the work sets of the same day lighter by 1 step */
+  hardTopLowersWork: boolean;
+  /**
+   * after this week offer once to lower the lift by 1 step till the end
+   * of the plan if it was hard. `null` - nothing to offer (or answered already)
+   */
+  calibrationWeek: number | null;
+}
+
+export interface ProgramWeek {
+  number: number;
+  sessions: ProgramSession[];
+}
+
+export interface ProgramSession {
+  id: string;
+  /** the same for all weeks, e.g. "day1" */
+  slot: string;
+  name: string;
+  /** optional session doesn't block closing of the week */
+  optional: boolean;
+  exercises: ProgramExercise[];
+}
+
+export interface ProgramExercise {
+  liftId: string;
+  note: string | null;
+  blocks: PlanBlock[];
+  /** applied on top of the weight calculated from the plan */
+  weightChange: WeightChange | null;
+}
+
+export type WeightChange =
+  | { type: 'kg'; value: number }
+  | { type: 'percent'; value: number }
+  // never go above the last lifted weight
+  | { type: 'holdLast' };
+
+export type PlanBlockRole = 'top' | 'work' | 'test';
+
+export interface NumberRange {
+  min: number;
+  max: number;
+}
+
+export interface PlanBlock {
+  id: string;
+  role: PlanBlockRole;
+  sets: number;
+  /** extra sets on top of `sets` */
+  optionalSets: number;
+  reps: NumberRange;
+  /** `null` - take the weight from the last time */
+  weight: NumberRange | null;
+  targetRpe: { min: Rpe; max: Rpe };
+  capKg: number | null;
+  /** top of the range is allowed only after this result */
+  topRequires: { blockId: string; weight: number; maxRpe: Rpe } | null;
+  restSec: NumberRange | null;
+}
+
+export type ProgramEvent = { at: TimestampTZ } & (
+  | {
+      type: 'sessionDone';
+      week: number;
+      sessionId: string;
+      /** `timestamptz` of the completed training */
+      startedAt: TimestampTZ;
+      blocks: DoneBlock[];
+    }
+  | { type: 'sessionSkipped'; week: number; sessionId: string }
+  | { type: 'weekSet'; week: number; reason: 'start' | 'repeat' | 'manual' }
+);
+
+/** Copy of what was planned and done, so later changes don't affect it */
+export interface DoneBlock {
+  blockId: string;
+  liftId: string;
+  role: PlanBlockRole;
+  /** bottom of the planned range */
+  minKg: number | null;
+  /** weight chosen from the plan, before a one-time weight change */
+  prescribedKg: number | null;
+  sets: Pick<Set, 'repetitions' | 'weight' | 'effort'>[];
+}
+
+export interface ProgramSessionRef {
+  programId: string;
+  week: number;
+  sessionId: string;
+}
+
+export type ProgramSessionState = 'todo' | 'done' | 'skipped';
+
+export interface CurrentWeekStatus {
+  week: number;
+  totalWeeks: number;
+  sessions: { session: ProgramSession; state: ProgramSessionState }[];
+  /** `null` - all mandatory sessions of the plan are closed */
+  nextSession: ProgramSession | null;
+  isFinished: boolean;
+  lastDone: {
+    week: number;
+    session: ProgramSession | null;
+    daysAgo: number;
+  } | null;
+  /** week to repeat after a long break, `null` - no need to ask */
+  weekToRepeat: number | null;
+}
+
+export type ProgramChangeScope = 'session' | 'untilEnd';
+
+export type ProgramChange =
+  | {
+      type: 'editBlocks';
+      sessionId: string;
+      liftId: string;
+      note: string | null;
+      blocks: PlanBlock[];
+    }
+  | {
+      type: 'changeWeight';
+      sessionId: string;
+      /** `null` - all exercises of the session */
+      liftId: string | null;
+      /** `null` - cancel the change */
+      weightChange: WeightChange | null;
+      scope: ProgramChangeScope;
+    }
+  | {
+      type: 'removeExercise';
+      sessionId: string;
+      liftId: string;
+      scope: ProgramChangeScope;
+    }
+  | {
+      type: 'replaceExercise';
+      sessionId: string;
+      liftId: string;
+      newName: string;
+      scope: ProgramChangeScope;
+    }
+  | {
+      type: 'addExercise';
+      sessionId: string;
+      name: string;
+      scope: ProgramChangeScope;
+    }
+  | { type: 'answerCalibration'; liftId: string; isAccepted: boolean };
+
+/** Weight of a block chosen by the autoregulation */
+export interface AutoregulatedBlock {
+  block: PlanBlock;
+  weight: number;
+  prescribedKg: number | null;
+  reason: string;
+  /** offered weight above the plan, `null` - nothing to offer */
+  overPlanKg: number | null;
+}
+
+export interface AutoregulatedExercise {
+  lift: ProgramLift;
+  exercise: ProgramExercise;
+  blocks: AutoregulatedBlock[];
+}
+
+export type ProgramImportResult =
+  | { program: Program; errors: null }
+  | { program: null; errors: string[] };
 
 export interface Store {
   getStoreData: (publicDataAccessors: string[]) => { [key: string]: any };
@@ -114,6 +323,8 @@ export interface Store {
   set completedTrainings(value: CompletedTraining[]);
   get exerciseTypes(): ExerciseType[];
   set exerciseTypes(value: ExerciseType[]);
+  get programs(): Program[];
+  set programs(value: Program[]);
   get activeTraining(): ActiveTraining | null;
   set activeTraining(value: ActiveTraining | null);
   get newTraining(): Training | null;
@@ -183,6 +394,50 @@ export interface AppAPIs {
   syncApi: SyncApi;
   notificationsApi: NotificationsApi;
   themeApi: ThemeApi;
+  programApi: ProgramApi;
+}
+
+export interface ProgramApi {
+  get: {
+    activeProgram: () => Program | null;
+    currentWeekStatus: () => CurrentWeekStatus | null;
+    /** calculated weights of a session */
+    autoregulatedSession: (sessionId: string) => AutoregulatedExercise[];
+    /** plan of the exercise in the workout that is in progress */
+    inProgressExercise: (
+      exercise: Exercise,
+    ) => (AutoregulatedExercise & { ref: ProgramSessionRef }) | null;
+    sessionState: (sessionId: string) => ProgramSessionState;
+    /** the latest result of a session */
+    doneBlocks: (sessionId: string) => DoneBlock[];
+    /** lifts for which "make the rest of the plan lighter" is offered */
+    liftsToCalibrate: () => ProgramLift[];
+    /** the session to start from the template that is filled by the plan */
+    sessionByTemplate: (trainingId: string) => ProgramSession | null;
+    /** full copy of the plan with changes and events */
+    json: () => string;
+  };
+  parse: (json: string) => ProgramImportResult;
+  importProgram: (
+    program: Program,
+    /** lift id -> name of the exercise in the app */
+    liftNames: Record<string, string>,
+    /** `null` - don't change the current week */
+    startWeek: number | null,
+  ) => void;
+  archiveProgram: () => void;
+  startSession: (
+    sessionId: string,
+  ) => { trainingId: string; exerciseId: string } | null;
+  completeSession: () => void;
+  skipSession: (sessionId: string) => void;
+  setWeek: (week: number, reason: 'repeat' | 'manual') => void;
+  changePlan: (change: ProgramChange) => void;
+  /** recalculate the sets of the workout that are not done yet */
+  recalculateSets: () => void;
+  /** use the offered weight above the plan for the sets that are not done */
+  acceptOverPlan: (blockId: string) => void;
+  forgetCompletedTraining: (startedAt: TimestampTZ) => void;
 }
 
 export interface NotificationsApi {
@@ -254,6 +509,7 @@ export interface NavigationApi {
     options?: NavOptions,
   ) => Promise<unknown>;
   toDashboard: (options?: NavOptions) => Promise<unknown>;
+  toProgram: (options?: NavOptions) => Promise<unknown>;
   isHomeUrl: (options?: NavOptions) => boolean;
   isTrainingsUrl: () => boolean;
   isMenuUrl: () => boolean;

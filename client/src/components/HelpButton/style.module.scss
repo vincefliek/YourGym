@@ -1,0 +1,35 @@
+@use '../common/_colors';
+@use '../common/_fonts';
+
+.button.button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  // the tap area is bigger than the icon, but it doesn't move the text around
+  margin: -8px 0;
+  opacity: 0.6;
+  -webkit-tap-highlight-color: transparent;
+
+  > svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.dropdown {
+  color: colors.$regular;
+  font-family: fonts.$nunito;
+  font-size: 15px;
+  line-height: 1.4;
+
+  p {
+    margin: 6px 0 0;
+  }
+}
+
+.title {
+  font-weight: 700;
+}

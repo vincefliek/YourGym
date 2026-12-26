@@ -10,7 +10,8 @@ import { HomeController } from './types';
 export const controller = (
   serviceLocator: AppContext['serviceLocator'],
 ): HomeController => {
-  const { authApi, trainingsApi, notificationsApi } = serviceLocator.getAPIs();
+  const { authApi, trainingsApi, notificationsApi, programApi } =
+    serviceLocator.getAPIs();
   const store = serviceLocator.getStore();
 
   const getStoreData = () => store.getStoreData(controller.storeDataAccessors);
@@ -63,6 +64,8 @@ export const controller = (
 
       if (result) {
         await trainingsApi.delete.completedTraining(training.id);
+        // its session of the training plan becomes undone
+        programApi.forgetCompletedTraining(training.timestamptz);
       }
     },
     getDateAndTime: (timestamptz: TimestampTZ) => {

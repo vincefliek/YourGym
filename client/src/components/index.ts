@@ -5,6 +5,7 @@ export { Layout } from './Layout';
 export { Button } from './Button';
 export { Input } from './Input';
 export { Autocomplete } from './Autocomplete';
+export { ExerciseTypePicker } from './ExerciseTypePicker';
 export { Exercise } from './Exercise';
 export { Training } from './Training';
 export { Notifications } from './Notifications';
@@ -15,6 +16,9 @@ export { DndList } from './DndList';
 export { ContextMenu } from './ContextMenu/view';
 export { ExerciseComparisonGrid } from './ExerciseComparisonGrid';
 export { EffortTag } from './EffortTag';
+export { EffortHelp } from './EffortHelp';
+export { HelpButton } from './HelpButton';
+export { ProgramCard } from './ProgramCard';
 
 export {
   Paper,

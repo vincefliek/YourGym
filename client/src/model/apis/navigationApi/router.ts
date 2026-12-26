@@ -27,6 +27,10 @@ const dashboard = createRoute({
   getParentRoute: () => rootRoute,
   path: 'dashboard',
 });
+const program = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'program',
+});
 
 const trainings = createRoute({
   getParentRoute: () => rootRoute,
@@ -79,6 +83,7 @@ const routeTree = rootRoute.addChildren([
   authProtection.addChildren([menu]),
   home,
   dashboard,
+  program,
   trainings.addChildren([
     trainingsIndex,
     training.addChildren([
@@ -128,6 +133,7 @@ type AllRoutes =
   | typeof rootRoute
   | typeof home
   | typeof dashboard
+  | typeof program
   | typeof authProtection
   | typeof menu
   | typeof trainings
@@ -146,6 +152,7 @@ const routePathsToRoutes: RoutePathsToRouteDefinitions<AllRoutes> = {
   __root__: rootRoute,
   '/': home,
   '/dashboard': dashboard,
+  '/program': program,
   '/pathless_auth': authProtection,
   '/menu': menu,
   '/trainings': trainings,

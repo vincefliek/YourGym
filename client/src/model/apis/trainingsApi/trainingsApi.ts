@@ -701,6 +701,7 @@ export const createTrainingsApi: ApiFactory<
         };
 
         delete data.templateTrainingId;
+        delete data.programSession;
 
         validate(data, completedTrainingSchema);
 

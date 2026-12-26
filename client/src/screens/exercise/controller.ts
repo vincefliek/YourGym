@@ -12,7 +12,7 @@ import {
 
 export const controller = (serviceLocator: AppContext['serviceLocator']) => {
   const { getStoreData } = serviceLocator.getStore();
-  const { navigationApi, trainingsApi } = serviceLocator.getAPIs();
+  const { navigationApi, trainingsApi, programApi } = serviceLocator.getAPIs();
 
   const getData = () => getStoreData(controller.storeDataAccessors);
   const getParams = () =>
@@ -25,6 +25,16 @@ export const controller = (serviceLocator: AppContext['serviceLocator']) => {
     );
 
     return training;
+  };
+
+  const findExercise = (): Exercise | undefined => {
+    const params = getParams();
+    const training = findTraining();
+    const exercise = training?.exercises.find(
+      (exercise: Exercise) => exercise.id === params.exercise,
+    );
+
+    return exercise;
   };
 
   const changeSet = (
@@ -65,18 +75,35 @@ export const controller = (serviceLocator: AppContext['serviceLocator']) => {
     trainingsApi.update.allTrainings(trainings);
   };
 
+  /**
+   * The weight that was changed by hand must stay as is,
+   * so the training plan doesn't touch such sets anymore.
+   */
+  const changeSetByUser = (
+    exerciseId: string,
+    setId: string,
+    update: Pick<Partial<Set>, 'repetitions' | 'weight'>,
+  ) => {
+    const set = findTraining()
+      ?.exercises.find((it: Exercise) => it.id === exerciseId)
+      ?.sets.find((it: Set) => it.id === setId);
+    const isChanged =
+      (update.weight !== undefined && update.weight !== set?.weight) ||
+      (update.repetitions !== undefined &&
+        update.repetitions !== set?.repetitions);
+
+    changeSet(exerciseId, setId, {
+      ...update,
+      ...(set?.plan && isChanged
+        ? { plan: { ...set.plan, isEditedByUser: true } }
+        : {}),
+    });
+  };
+
   return {
     isInProgress: () => Boolean(getData().activeTraining),
     getTraining: () => findTraining(),
-    getExercise: () => {
-      const params = getParams();
-      const training = findTraining();
-      const exercise = training?.exercises.find(
-        (exercise: Exercise) => exercise.id === params.exercise,
-      );
-
-      return exercise;
-    },
+    getExercise: () => findExercise(),
     getCurrentExerciseIntoNavbar: (training: Training, exercise: Exercise) => {
       return training.exercises.indexOf(exercise) + 1;
     },
@@ -84,10 +111,10 @@ export const controller = (serviceLocator: AppContext['serviceLocator']) => {
       return training.exercises.length;
     },
     onChangeRepetitions: (exerciseId: string, setId: string, value: string) => {
-      changeSet(exerciseId, setId, { repetitions: toNumber(value) });
+      changeSetByUser(exerciseId, setId, { repetitions: toNumber(value) });
     },
     onChangeWeight: (exerciseId: string, setId: string, value: string) => {
-      changeSet(exerciseId, setId, { weight: toNumber(value) });
+      changeSetByUser(exerciseId, setId, { weight: toNumber(value) });
     },
     onDoneSet: async (trainingId: string, exerciseId: string, set: Set) => {
       changeSet(exerciseId, set.id, { done: true });
@@ -98,7 +125,21 @@ export const controller = (serviceLocator: AppContext['serviceLocator']) => {
       changeSet(exerciseId, set.id, {
         effort: isSelected ? null : effortUtils.effortLabelToRpe(label),
       });
+      programApi.recalculateSets();
     },
+    getProgramExercise: () => {
+      const exercise = findExercise();
+      return exercise ? programApi.get.inProgressExercise(exercise) : null;
+    },
+    getProgramSessionName: () => {
+      const status = programApi.get.currentWeekStatus();
+      const sessionId = getData().activeTraining?.programSession?.sessionId;
+      return (
+        status?.sessions.find(({ session }) => session.id === sessionId)
+          ?.session.name ?? ''
+      );
+    },
+    onAcceptOverPlan: (blockId: string) => programApi.acceptOverPlan(blockId),
     getEffortOptions: () => effortUtils.EFFORT_OPTIONS,
     getEffortLabel: (rpe: Set['effort']) => effortUtils.rpeToEffortLabel(rpe),
     onResetDoneSet: async (
@@ -107,6 +148,7 @@ export const controller = (serviceLocator: AppContext['serviceLocator']) => {
       set: Set,
     ) => {
       changeSet(exerciseId, set.id, { done: false });
+      programApi.recalculateSets();
     },
     onExerciseNext: async (training: Training, exercise: Exercise) => {
       const currentExerciseIndex = training.exercises.indexOf(exercise);
@@ -184,4 +226,5 @@ controller.storeDataAccessors = [
   'trainings',
   'activeTraining',
   'completedTrainings',
+  'programs',
 ];

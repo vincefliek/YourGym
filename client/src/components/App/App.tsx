@@ -11,6 +11,7 @@ import {
   Home,
   Menu,
   Dashboard,
+  Program,
   NotFound,
   CreateTraining,
   CreateExercise,
@@ -33,6 +34,7 @@ interface AppComponentState extends AppState {
 const RootComp = () => <Outlet />;
 const WrappedHome = () => <Home />;
 const WrappedDashboard = () => <Dashboard />;
+const WrappedProgram = () => <Program />;
 const WrappedAuthProtection = () => <AuthProtection />;
 const WrappedMenu = () => <Menu />;
 const WrappedTrainings = () => <Trainings />;
@@ -68,6 +70,7 @@ export class App extends React.Component<AppProps, AppComponentState> {
       __root__: RootComp,
       '/': WrappedHome,
       '/dashboard': WrappedDashboard,
+      '/program': WrappedProgram,
       '/pathless_auth': WrappedAuthProtection,
       '/menu': WrappedMenu,
       '/trainings': undefined,

@@ -5,4 +5,5 @@ export { isIOS } from './isIOS';
 export { createRAFInterval } from './rafinterval';
 export * as repsEstimators from './repsEstimators';
 export * as effort from './effort';
+export * as programFormat from './programFormat';
 export { getTimestampWithTimeZone } from './timestampWithTimeZone';

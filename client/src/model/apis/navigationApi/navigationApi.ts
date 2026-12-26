@@ -11,6 +11,7 @@ export const createNavigationApi: ApiFactory<NavigationApi, {}> = () => {
     home: '/',
     menu: '/menu',
     dashboard: '/dashboard',
+    program: '/program',
     trainings: '/trainings',
     openTraining: '/trainings/$training',
     createTraining: '/trainings/$training/new',
@@ -148,6 +149,9 @@ export const createNavigationApi: ApiFactory<NavigationApi, {}> = () => {
     },
     toDashboard: () => {
       return setRoute(routes.dashboard);
+    },
+    toProgram: () => {
+      return setRoute(routes.program);
     },
     isHomeUrl: () => {
       return isRouteOpenedRightNow(routes.home);

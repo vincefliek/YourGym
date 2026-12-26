@@ -12,6 +12,14 @@ export const Input: React.FC<InputProps> = ({
   ...props
 }) => {
   const [localValue, setLocalValue] = React.useState(value);
+  const [prevValue, setPrevValue] = React.useState(value);
+
+  // show the new value when it was changed from the outside
+  // (e.g. the weight was recalculated by the training plan)
+  if (value !== prevValue) {
+    setPrevValue(value);
+    setLocalValue(value);
+  }
 
   const onChangeLocal = useCallback(
     (eventObject: React.ChangeEvent<HTMLInputElement>) => {

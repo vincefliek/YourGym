@@ -10,6 +10,7 @@ import {
   UiBlockingLayerState,
   ExerciseType,
   ThemeMode,
+  Program,
 } from '../types';
 
 import { get as idbGet, set as idbSet } from 'idb-keyval';
@@ -18,6 +19,7 @@ interface State {
   trainings: Training[];
   completedTrainings: CompletedTraining[];
   exerciseTypes: ExerciseType[];
+  programs: Program[];
   activeTraining: ActiveTraining | null;
   newTraining: Training | null;
   newExercise: Exercise | null;
@@ -35,6 +37,7 @@ interface Subscribers {
   auth: Array<() => void>;
   completedTrainings: Array<() => void>;
   exerciseTypes: Array<() => void>;
+  programs: Array<() => void>;
   activeTraining: Array<() => void>;
   sync: Array<() => void>;
   notifications: Array<() => void>;
@@ -56,6 +59,7 @@ export class Store implements StoreInterface {
       trainings: [],
       completedTrainings: [],
       exerciseTypes: [],
+      programs: [],
       activeTraining: null,
       newTraining: null,
       newExercise: null,
@@ -82,6 +86,7 @@ export class Store implements StoreInterface {
       trainings: [],
       completedTrainings: [],
       exerciseTypes: [],
+      programs: [],
       activeTraining: [],
       newTraining: [],
       newExercise: [],
@@ -156,6 +161,8 @@ export class Store implements StoreInterface {
         return this.state.completedTrainings;
       case 'exerciseTypes':
         return this.state.exerciseTypes;
+      case 'programs':
+        return this.state.programs;
       case 'activeTraining':
         return this.state.activeTraining;
       case 'newTraining':
@@ -200,6 +207,9 @@ export class Store implements StoreInterface {
             break;
           case 'exerciseTypes':
             this.exerciseTypes = persisted as ExerciseType[];
+            break;
+          case 'programs':
+            this.programs = persisted as Program[];
             break;
           case 'activeTraining':
             this.activeTraining = persisted as ActiveTraining | null;
@@ -317,6 +327,7 @@ export class Store implements StoreInterface {
       trainings: state.trainings,
       completedTrainings: state.completedTrainings,
       exerciseTypes: state.exerciseTypes,
+      programs: state.programs,
       activeTraining: state.activeTraining,
       newTraining: state.newTraining,
       newExercise: state.newExercise,
@@ -361,6 +372,10 @@ export class Store implements StoreInterface {
 
   get exerciseTypes(): ExerciseType[] {
     return this.state.exerciseTypes;
+  }
+
+  get programs(): Program[] {
+    return this.state.programs;
   }
 
   get notifications(): Notification[] {
@@ -429,6 +444,14 @@ export class Store implements StoreInterface {
     this._updateStoreData(fn, ['exerciseTypes']);
   }
 
+  set programs(data: Program[]) {
+    const fn = () => ({
+      programs: data,
+    });
+
+    this._updateStoreData(fn, ['programs']);
+  }
+
   set activeTraining(data) {
     const fn = () => ({
       activeTraining: data,
@@ -482,6 +505,7 @@ const allPublicDataAccessors = [
   'trainings',
   'completedTrainings',
   'exerciseTypes',
+  'programs',
   'activeTraining',
   'newTraining',
   'newExercise',

@@ -3,6 +3,7 @@ import {
   IconPlus,
   IconSquareRoundedCheck,
   IconPencil,
+  IconHelpCircle,
   IconArrowLeft,
   IconChevronLeft,
   IconChevronRight,
@@ -24,6 +25,8 @@ export const DeleteIcon = () => <IconTrash stroke={1.5} />;
 export const AddIcon = () => <IconPlus stroke={1} />;
 
 export const DoneIcon = () => <IconSquareRoundedCheck stroke={1.5} />;
+
+export const HelpIcon = () => <IconHelpCircle stroke={1.5} />;
 
 export const EditIcon = () => <IconPencil stroke={1.5} />;
 

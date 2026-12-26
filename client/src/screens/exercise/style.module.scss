@@ -166,3 +166,74 @@
   margin-left: 8px;
   vertical-align: middle;
 }
+
+.pale {
+  opacity: 0.45;
+}
+
+.plan {
+  box-sizing: border-box;
+  width: calc(100% - 40px);
+  margin: 0 20px 20px;
+  flex: 0 0 auto;
+  font-family: fonts.$nunito;
+  font-size: 16px;
+}
+
+.planHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.planTitle {
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.planNote {
+  margin-top: 8px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.planBlock {
+  display: flex;
+  list-style: none;
+  flex-direction: column;
+  font-family: fonts.$nunito;
+
+  & + &,
+  & + .set {
+    margin-top: 28px;
+  }
+}
+
+.planBlockName {
+  padding: 0 10px 10px;
+  font-weight: 700;
+}
+
+.planBlockSets {
+  padding: 0;
+  margin: 0;
+}
+
+.planHint {
+  list-style: none;
+  padding: 10px 10px 0;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.planHint + .set {
+  margin-top: 10px;
+}
+
+.overPlanButton.overPlanButton {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 10px;
+  color: colors.$primary;
+}

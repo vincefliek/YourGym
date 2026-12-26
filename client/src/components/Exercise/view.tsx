@@ -1,15 +1,12 @@
 import React from 'react';
 import classnames from 'classnames';
-import { Modal, Select } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
-import sortBy from 'lodash/sortBy';
 
 import {
   Button,
   Input,
   Layout,
   NavbarContainer,
-  Autocomplete,
+  ExerciseTypePicker,
 } from '../../components';
 import { DeleteIcon, DoneIcon } from '../../components/icons';
 import { connect } from '../../utils';
@@ -23,39 +20,15 @@ import {
 } from './types';
 
 import style from './style.module.scss';
-import { ExerciseType } from '../../model/types';
-
-const exerciseGroups: ExerciseType['group'][] = sortBy([
-  'compound',
-  'miscellaneous',
-  'chest',
-  'legs',
-  'back',
-  'shoulders',
-  'biceps',
-  'triceps',
-  'abs',
-]);
 
 const PureExercise: React.FC<ExerciseProps> = (props) => {
-  const [opened, modalHandlers] = useDisclosure(false);
-  const [createdOptionLabel, setCreatedOptionLabel] = React.useState<
-    string | null
-  >(null);
-  const [createdOptionGroup, setCreatedOptionGroup] = React.useState<
-    string | null
-  >(null);
-
   const {
     data,
     dataTestId,
-    exerciseTypes,
     disabledDelete,
     disabledSave,
     onAddSet,
     onChangeName,
-    onCreateNewType,
-    getSelectedTypeLabel,
     onDelete,
     onSave,
     onDeleteSet,
@@ -64,41 +37,13 @@ const PureExercise: React.FC<ExerciseProps> = (props) => {
     isSaveDisabledDefault,
   } = props;
 
-  const startCreatingOption = (label: string) => {
-    setCreatedOptionLabel(label);
-    setCreatedOptionGroup(null);
-    modalHandlers.open();
-  };
-
-  const finishCreatingOption = () => {
-    if (createdOptionLabel && createdOptionGroup) {
-      onCreateNewType(createdOptionLabel, createdOptionGroup);
-      onChangeName(createdOptionLabel);
-    }
-    modalHandlers.close();
-    setCreatedOptionGroup(null);
-    setCreatedOptionLabel(null);
-  };
-
   const renderTopBar = () => {
     return (
       <div className={style.topBar}>
-        <Autocomplete
-          initialValue={data.name}
-          options={exerciseTypes}
-          className={style.input}
-          onSelectOption={(value) => {
-            const selectedLabel = getSelectedTypeLabel(value);
-            if (selectedLabel) {
-              onChangeName(selectedLabel);
-            }
-          }}
-          onCreateOption={(label) => {
-            startCreatingOption(label);
-          }}
-          onClearSelection={() => {
-            onChangeName('');
-          }}
+        <ExerciseTypePicker
+          initialName={data.name}
+          onSelect={onChangeName}
+          onClear={() => onChangeName('')}
         />
       </div>
     );
@@ -212,30 +157,6 @@ const PureExercise: React.FC<ExerciseProps> = (props) => {
         >
           Add set
         </Button>
-        <Modal
-          opened={opened}
-          onClose={modalHandlers.close}
-          overlayProps={{
-            backgroundOpacity: 0.55,
-            blur: 3,
-          }}
-        >
-          <Select
-            label="Choose group for new exercise type"
-            placeholder="Pick value"
-            data={exerciseGroups}
-            onChange={setCreatedOptionGroup}
-          />
-          <Button
-            skin="icon"
-            size="large"
-            onClick={finishCreatingOption}
-            data-testid="finish-create-exercise-type-button"
-            disabled={!createdOptionGroup}
-          >
-            <DoneIcon />
-          </Button>
-        </Modal>
       </div>
     </Layout>
   );
@@ -250,9 +171,6 @@ export const Exercise = connect<
     controller,
   },
   (ctrl) => ({
-    exerciseTypes: ctrl.getExerciseTypes(),
-    onCreateNewType: ctrl.onCreateNewType,
-    getSelectedTypeLabel: ctrl.getSelectedTypeLabel,
     isSaveDisabledDefault: ctrl.isSaveDisabledDefault,
   }),
 )(PureExercise);

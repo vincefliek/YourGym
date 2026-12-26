@@ -6,7 +6,7 @@ export const controller: Controller<ControllerReturnType> = (
   serviceLocator,
 ) => {
   const { getStoreData } = serviceLocator.getStore();
-  const { navigationApi, trainingsApi } = serviceLocator.getAPIs();
+  const { navigationApi, trainingsApi, programApi } = serviceLocator.getAPIs();
 
   const getData = () => getStoreData(controller.storeDataAccessors);
   const getParams = () =>
@@ -63,6 +63,15 @@ export const controller: Controller<ControllerReturnType> = (
           return;
         }
 
+        const programSession = programApi.get.sessionByTemplate(training.id);
+        const started =
+          programSession && programApi.startSession(programSession.id);
+
+        if (started) {
+          navigationApi.toExercise(started.trainingId, started.exerciseId);
+          return;
+        }
+
         trainingsApi.create.newActiveTraining(training.id);
 
         const firstExercise = training.exercises[0];
@@ -77,6 +86,9 @@ export const controller: Controller<ControllerReturnType> = (
           window.alert('Stop denied - your training was NOT started!');
           return;
         }
+
+        // must go first, `done` and `effort` of the sets are reset below
+        programApi.completeSession();
 
         // iterate over all exercises => set `done: false` for all sets
         const trainings = getTrainings().map((training) => {
@@ -94,12 +106,12 @@ export const controller: Controller<ControllerReturnType> = (
                         set,
                       );
                     }
-                    // effort belongs to a single workout only,
-                    // so it's not kept in the template
+                    // effort and plan belong to a single workout only,
+                    // so they are not kept in the template
                     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                    const { effort, ...setWithoutEffort } = set;
+                    const { effort, plan, ...templateSet } = set;
                     return {
-                      ...setWithoutEffort,
+                      ...templateSet,
                       done: false,
                     };
                   }),

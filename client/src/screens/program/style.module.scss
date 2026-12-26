@@ -1,0 +1,254 @@
+@use '../../components/common/_colors';
+@use '../../components/common/_fonts';
+
+$border: rgba(128, 128, 128, 0.4);
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  font-family: fonts.$nunito;
+}
+
+.topBarTitle {
+  font-size: 20px;
+  text-align: center;
+}
+
+.topBarSpacer {
+  width: 50px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 20px 30px;
+  font-family: fonts.$nunito;
+  font-size: 16px;
+
+  button:disabled {
+    opacity: 0.5;
+  }
+}
+
+.title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.secondary {
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.errors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #d32f2f;
+  font-size: 14px;
+}
+
+// the default red is too dark for the dark background
+:global([data-mantine-color-scheme='dark']) .errors {
+  color: #ff8787;
+}
+
+.jsonField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.textarea,
+.note {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid $border;
+  border-radius: 4px;
+  background: transparent;
+  color: colors.$regular;
+  resize: vertical;
+  // iOS zooms the page when the font is smaller
+  font-size: 16px;
+}
+
+.textarea {
+  height: 200px;
+  min-height: 120px;
+  max-height: 50vh;
+  font-family: monospace;
+}
+
+.note {
+  height: 70px;
+  min-height: 70px;
+  max-height: 200px;
+  font-family: fonts.$nunito;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip.chip {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid $border;
+  border-radius: 20px;
+  color: colors.$regular;
+  font-size: 14px;
+  font-family: fonts.$nunito;
+  -webkit-tap-highlight-color: transparent;
+
+  &.currentWeek {
+    border-color: colors.$primary;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: colors.$primary;
+    background: colors.$primary;
+    color: #fff;
+  }
+}
+
+.textButton.textButton {
+  min-height: 40px;
+  color: colors.$primary;
+}
+
+.weekHeader,
+.sessionHeader,
+.exerciseHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.weekHeader,
+.exerciseHeader {
+  justify-content: space-between;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.exercise {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid $border;
+}
+
+.weight {
+  margin-left: 8px;
+  color: colors.$primary;
+}
+
+.weightExample {
+  color: colors.$primary;
+}
+
+.doneSets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+
+.doneSet {
+  display: inline-flex;
+  align-items: center;
+}
+
+.startButton {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.editorBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editorRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  > span:first-child {
+    width: 50px;
+  }
+}
+
+.number.number {
+  width: 80px;
+  height: 40px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.select {
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid $border;
+  border-radius: 4px;
+  background: transparent;
+  color: colors.$regular;
+  font-size: 16px;
+}
+
+.editorActions {
+  display: flex;
+  gap: 20px;
+}
+
+.log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    margin-top: 6px;
+  }
+}

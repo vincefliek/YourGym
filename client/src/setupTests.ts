@@ -48,6 +48,13 @@ jest.mock('./utils/isIOS.ts', () => ({
   isIOS: () => true,
 }));
 
+// jsdom doesn't have it, Mantine uses it for lists inside of `Select`
+global.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 // mock router history
 jest.mock('./model/apis/navigationApi/getRouterParams.ts', () => {
   const mockedHistory = createMemoryHistory({ initialEntries: ['/'] });

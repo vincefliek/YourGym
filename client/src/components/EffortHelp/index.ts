@@ -1,0 +1,1 @@
+export { EffortHelp } from './view';
