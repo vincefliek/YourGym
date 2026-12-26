@@ -140,7 +140,6 @@ export const controller = (serviceLocator: AppContext['serviceLocator']) => {
       );
     },
     onAcceptOverPlan: (blockId: string) => programApi.acceptOverPlan(blockId),
-    getEffortOptions: () => effortUtils.EFFORT_OPTIONS,
     getEffortLabel: (rpe: Set['effort']) => effortUtils.rpeToEffortLabel(rpe),
     onResetDoneSet: async (
       trainingId: string,

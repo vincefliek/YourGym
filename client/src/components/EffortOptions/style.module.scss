@@ -1,0 +1,39 @@
+@use '../common/_colors';
+@use '../common/_fonts';
+
+.effort {
+  display: flex;
+  gap: 8px;
+}
+
+.effortOption.effortOption {
+  min-width: 64px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: 1px solid colors.$regular;
+  background: transparent;
+  color: colors.$regular;
+  font-size: 14px;
+  font-family: fonts.$nunito;
+  cursor: pointer;
+  opacity: 0.6;
+  -webkit-tap-highlight-color: transparent;
+
+  &.selected {
+    opacity: 1;
+    color: #fff;
+    &.easy {
+      background: #12a512;
+      border-color: #12a512;
+    }
+    &.ok {
+      background: #d08c00;
+      border-color: #d08c00;
+    }
+    &.hard {
+      background: #d32f2f;
+      border-color: #d32f2f;
+    }
+  }
+}

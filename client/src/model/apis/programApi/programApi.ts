@@ -313,6 +313,28 @@ export const createProgramApi: ApiFactory<
     );
   };
 
+  const getTemplateName = (sessionName: string) => `${sessionName} (plan)`;
+
+  /** keeps the name in "Trainings" and in the history the same as in the plan */
+  const renameTemplate = (sessionId: string, newName: string) => {
+    const program = getActiveProgram();
+    const session = program && findSession(program, sessionId)?.session;
+    const template = getTrainings().find(
+      (it) => it.id === (session && program.templateIds[session.slot]),
+    );
+
+    // the user may have given it another name
+    if (!session || template?.name !== getTemplateName(session.name)) return;
+
+    const name = getTemplateName(newName);
+
+    trainingsApi.update.training(template.id, { name });
+
+    if (getActiveTraining()?.templateTrainingId === template.id) {
+      trainingsApi.update.activeTraining({ name });
+    }
+  };
+
   /** the plan has its own template for every slot */
   const saveTemplate = (
     program: Program,
@@ -324,7 +346,7 @@ export const createProgramApi: ApiFactory<
     const existing = getTrainings().find((it) => it.id === templateId);
     const template: Training = {
       id: existing?.id ?? uuidv4(),
-      name: existing?.name ?? `${name} (plan)`,
+      name: existing?.name ?? getTemplateName(name),
       exercises,
     };
 
@@ -453,6 +475,9 @@ export const createProgramApi: ApiFactory<
     setWeek: (week, reason) =>
       addEvent({ type: 'weekSet', at: getNow(), week, reason }),
     changePlan: (change) => {
+      if (change.type === 'renameSession') {
+        renameTemplate(change.sessionId, change.name);
+      }
       updateActiveProgram((it) => changeProgram(it, change));
       refillSessionInProgress();
     },

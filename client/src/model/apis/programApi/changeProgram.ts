@@ -11,7 +11,7 @@ import {
   WeightChange,
 } from '../../types';
 import { getSessionState } from './currentWeekStatus';
-import { findLift } from './programUtils';
+import { findLift, findSession } from './programUtils';
 
 const DEFAULT_BLOCK: Omit<PlanBlock, 'id'> = {
   role: 'work',
@@ -266,6 +266,24 @@ export const changeProgram = (
           };
         },
       );
+    }
+
+    case 'renameSession': {
+      const session = findSession(program, change.sessionId)?.session;
+
+      if (!session) return program;
+
+      // the same workout in all weeks, but a special one,
+      // e.g. "Test day" in the last week, keeps its own name
+      const sessionIds = program.weeks
+        .flatMap((week) => week.sessions)
+        .filter((it) => it.slot === session.slot && it.name === session.name)
+        .map((it) => it.id);
+
+      return updateSessions(program, sessionIds, (it) => ({
+        ...it,
+        name: change.name,
+      }));
     }
 
     case 'answerCalibration': {

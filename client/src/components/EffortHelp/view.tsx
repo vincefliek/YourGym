@@ -1,16 +1,18 @@
 import React from 'react';
 
+import { EffortTag } from '../EffortTag';
+
 /** Text for `HelpButton`, the same on all screens */
 export const EffortHelp: React.FC = () => (
   <>
     <p>
-      <b>easy</b>: you could do 3 more reps
+      <EffortTag label="easy" /> you could do 3 more reps
     </p>
     <p>
-      <b>ok</b>: 2 more reps
+      <EffortTag label="ok" /> 2 more reps
     </p>
     <p>
-      <b>hard</b>: 1 more rep or none
+      <EffortTag label="hard" /> 1 more rep or none
     </p>
   </>
 );

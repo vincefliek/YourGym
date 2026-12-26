@@ -4,7 +4,9 @@ import classnames from 'classnames';
 import {
   Button,
   EffortHelp,
+  EffortOptions,
   EffortTag,
+  EffortTarget,
   HelpButton,
   Input,
   Layout,
@@ -24,7 +26,6 @@ import {
   Exercise as ExerciseType,
   Set,
   EffortLabel,
-  EffortOption,
   ProgramApi,
   SetPlan,
   Training,
@@ -52,7 +53,6 @@ interface Props {
   programExercise: ReturnType<ProgramApi['get']['inProgressExercise']>;
   programSessionName: string;
   onAcceptOverPlan: (blockId: string) => void;
-  effortOptions: ReadonlyArray<EffortOption>;
   getEffortLabel: (rpe: Set['effort']) => EffortLabel | null;
   onChangeEffort: (exerciseId: string, set: Set, label: EffortLabel) => void;
   onExerciseNext: (training: Training, exercise: ExerciseType) => void;
@@ -117,28 +117,16 @@ class PureExercise extends React.Component<Props> {
   };
 
   renderEffort = (exercise: ExerciseType, set: Set) => {
-    const { effortOptions, getEffortLabel, onChangeEffort } = this.props;
+    const { getEffortLabel, onChangeEffort } = this.props;
     const selectedLabel = getEffortLabel(set.effort);
 
     return (
-      <div className={style.effort} data-testid="set-effort">
-        {effortOptions.map(({ label: effort }) => {
-          const isSelected = selectedLabel === effort;
-          return (
-            <Button
-              key={effort}
-              skin="zero-style"
-              aria-pressed={isSelected}
-              className={classnames(style.effortOption, style[effort], {
-                [style.selected]: isSelected,
-              })}
-              onClick={() => onChangeEffort(exercise.id, set, effort)}
-              data-testid={`set-effort-${effort}-button`}
-            >
-              {effort}
-            </Button>
-          );
-        })}
+      <div className={style.effort}>
+        <EffortOptions
+          selected={selectedLabel ? [selectedLabel] : []}
+          onSelect={(label) => onChangeEffort(exercise.id, set, label)}
+          testIdPrefix="set-effort"
+        />
       </div>
     );
   };
@@ -234,7 +222,7 @@ class PureExercise extends React.Component<Props> {
       <li key={block.id} className={style.planBlock} data-testid="plan-block">
         <div className={style.planBlockName}>
           {programFormat.formatBlockName(block)}, target{' '}
-          {programFormat.formatEffortTarget(block)}
+          <EffortTarget block={block} />
         </div>
         <ul className={style.planBlockSets}>
           {sets.map((set) => (
@@ -339,7 +327,7 @@ class PureExercise extends React.Component<Props> {
         {blocks.map((block) => (
           <div key={block.id} className={style.planTarget}>
             <b>{programFormat.formatBlock(block)}</b>{' '}
-            {programFormat.formatEffortTarget(block)}
+            <EffortTarget block={block} />
             {block.restSec && `, ${programFormat.formatRest(block.restSec)}`}
           </div>
         ))}
@@ -433,7 +421,6 @@ export const Exercise = connect<any, Props>(
     programExercise: ctrl.getProgramExercise(),
     programSessionName: ctrl.getProgramSessionName(),
     onAcceptOverPlan: ctrl.onAcceptOverPlan,
-    effortOptions: ctrl.getEffortOptions(),
     getEffortLabel: ctrl.getEffortLabel,
     onChangeEffort: ctrl.onChangeEffort,
     onExerciseNext: ctrl.onExerciseNext,

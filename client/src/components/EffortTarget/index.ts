@@ -1,0 +1,1 @@
+export { EffortTarget } from './view';

@@ -5,7 +5,9 @@ import {
   Button,
   ContextMenu,
   EffortTag,
+  EffortTarget,
   ExerciseTypePicker,
+  Input,
   Paper,
 } from '../../components';
 import { EditIcon } from '../../components/icons';
@@ -43,13 +45,22 @@ export const SessionCard: React.FC<Props> = ({
 }) => {
   const { session, state, isCurrentWeek, isInProgress, exercises } = view;
   const [editedLiftId, setEditedLiftId] = React.useState<string | null>(null);
+  /** `null` - the name is not being edited */
+  const [newName, setNewName] = React.useState<string | null>(null);
   const [isAdding, setIsAdding] = React.useState(false);
   const [addScope, setAddScope] = React.useState<ProgramChangeScope>('session');
 
   const isDone = state === 'done';
   const canStart = isCurrentWeek && state === 'todo';
 
+  const renameItem = {
+    label: 'Rename',
+    dataTestId: 'rename-session-button',
+    onClick: () => setNewName(session.name),
+  };
+
   const menuItems = [
+    renameItem,
     {
       label: 'All weights −5%',
       dataTestId: 'session-minus-percent-button',
@@ -90,11 +101,21 @@ export const SessionCard: React.FC<Props> = ({
       : []),
   ];
 
+  const onRename = (event: React.SyntheticEvent) => {
+    event.preventDefault();
+
+    const name = newName?.trim();
+
+    if (!name) return;
+
+    onChangePlan({ type: 'renameSession', sessionId: session.id, name });
+    setNewName(null);
+  };
+
   const renderBlock = ({ block, weight, doneSets }: ProgramBlockView) => (
     <div key={block.id} data-testid="program-block">
       <div>
-        {programFormat.formatBlock(block)}{' '}
-        {programFormat.formatEffortTarget(block)}
+        {programFormat.formatBlock(block)} <EffortTarget block={block} />
         {weight !== null && (
           <b className={style.weight} data-testid="program-block-weight">
             {weight} kg
@@ -170,8 +191,43 @@ export const SessionCard: React.FC<Props> = ({
           </Badge>
         )}
         <span className={style.spacer} />
-        {!isDone && <ContextMenu items={menuItems} />}
+        <ContextMenu items={isDone ? [renameItem] : menuItems} />
       </div>
+      {newName !== null && (
+        <form className={style.renameForm} onSubmit={onRename}>
+          <Input
+            type="text"
+            aria-label="Workout name"
+            className={style.sessionName}
+            value={newName}
+            onChange={setNewName}
+            data-testid="session-name-input"
+          />
+          <div className={style.secondary}>
+            The name will be changed in all weeks
+          </div>
+          <div className={style.editorActions}>
+            <Button
+              skin="primary"
+              font="nunito"
+              onClick={onRename}
+              disabled={!newName.trim()}
+              data-testid="save-session-name-button"
+            >
+              Save
+            </Button>
+            <Button
+              skin="text"
+              size="medium"
+              font="nunito"
+              className={style.textButton}
+              onClick={() => setNewName(null)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
       <ul className={style.list}>{exercises.map(renderExercise)}</ul>
       {isAdding && !isDone && (
         <div className={style.editor} data-testid="add-exercise">

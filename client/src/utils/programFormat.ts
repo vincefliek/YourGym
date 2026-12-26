@@ -1,17 +1,24 @@
-import { NumberRange, PlanBlock, WeightChange } from '../model/types';
-import { rpeToEffortLabel } from './effort';
+import {
+  EffortLabel,
+  NumberRange,
+  PlanBlock,
+  WeightChange,
+} from '../model/types';
+import { EFFORT_OPTIONS, rpeToEffortLabel } from './effort';
 
 /** "85–87.5" or just "85" */
 export const formatRange = ({ min, max }: NumberRange): string =>
   min === max ? `${min}` : `${min}–${max}`;
 
-/** "ok" or "easy/ok" */
-export const formatEffortTarget = ({
+/** ["ok"] or ["easy", "ok"] */
+export const getEffortTargetLabels = ({
   targetRpe,
-}: Pick<PlanBlock, 'targetRpe'>): string =>
-  Array.from(
-    new Set([rpeToEffortLabel(targetRpe.min), rpeToEffortLabel(targetRpe.max)]),
-  ).join('/');
+}: Pick<PlanBlock, 'targetRpe'>): EffortLabel[] =>
+  EFFORT_OPTIONS.map((it) => it.label).filter(
+    (label) =>
+      label === rpeToEffortLabel(targetRpe.min) ||
+      label === rpeToEffortLabel(targetRpe.max),
+  );
 
 /** "3 × 4 × 90–92.5 kg" */
 export const formatBlock = (block: PlanBlock): string => {

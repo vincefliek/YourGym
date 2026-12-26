@@ -4,6 +4,7 @@ import classnames from 'classnames';
 import {
   Button,
   ContextMenu,
+  EffortTag,
   HelpButton,
   Layout,
   Navbar,
@@ -128,8 +129,8 @@ const PureProgram: React.FC<ProgramScreenProps> = (props) => {
             data-testid="help-plan-button"
           >
             <p>
-              <b>3 × 5 × 80–85 kg ok</b> is 3 sets of 5 reps with a weight from
-              80 to 85 kg, and the sets should feel ok.
+              <b>3 × 5 × 80–85 kg</b> <EffortTag label="ok" /> is 3 sets of 5
+              reps with a weight from 80 to 85 kg, and the sets should feel ok.
             </p>
             <p>
               The <b className={style.weightExample}>green weight</b> is what

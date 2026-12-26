@@ -287,6 +287,7 @@ export type ProgramChange =
       name: string;
       scope: ProgramChangeScope;
     }
+  | { type: 'renameSession'; sessionId: string; name: string }
   | { type: 'answerCalibration'; liftId: string; isAccepted: boolean };
 
 /** Weight of a block chosen by the autoregulation */

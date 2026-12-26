@@ -3,6 +3,7 @@ import React from 'react';
 import {
   Button,
   EffortHelp,
+  EffortOptions,
   ExerciseTypePicker,
   HelpButton,
   Input,
@@ -36,10 +37,32 @@ interface BlockDraft {
   repsMax: string;
   kgMin: string;
   kgMax: string;
-  effort: string;
+  effort: EffortLabel[];
 }
 
-const EFFORT_TARGETS = ['easy', 'easy/ok', 'ok', 'ok/hard', 'hard'];
+const EFFORT_LABELS = effortUtils.EFFORT_OPTIONS.map((it) => it.label);
+
+/** One option or two neighbours can be selected, e.g. "easy" and "ok" */
+const toggleEffort = (
+  selected: EffortLabel[],
+  label: EffortLabel,
+): EffortLabel[] => {
+  if (selected.includes(label)) {
+    return selected.length > 1
+      ? selected.filter((it) => it !== label)
+      : selected;
+  }
+
+  const isNeighbour =
+    selected.length === 1 &&
+    Math.abs(
+      EFFORT_LABELS.indexOf(selected[0]) - EFFORT_LABELS.indexOf(label),
+    ) === 1;
+
+  return isNeighbour
+    ? EFFORT_LABELS.filter((it) => it === label || selected.includes(it))
+    : [label];
+};
 
 const toDraft = (block: PlanBlock): BlockDraft => ({
   sets: String(block.sets),
@@ -47,7 +70,7 @@ const toDraft = (block: PlanBlock): BlockDraft => ({
   repsMax: String(block.reps.max),
   kgMin: block.weight ? String(block.weight.min) : '',
   kgMax: block.weight ? String(block.weight.max) : '',
-  effort: programFormat.formatEffortTarget(block),
+  effort: programFormat.getEffortTargetLabels(block),
 });
 
 const toNumber = (value: string) => Number(value.replace(',', '.'));
@@ -63,9 +86,7 @@ const toBlock = (block: PlanBlock, draft: BlockDraft): PlanBlock | null => {
         min: toNumber(draft.kgMin || draft.kgMax),
         max: toNumber(draft.kgMax || draft.kgMin),
       };
-  const [minEffort, maxEffort = minEffort] = draft.effort.split(
-    '/',
-  ) as EffortLabel[];
+  const [minEffort, maxEffort = minEffort] = draft.effort;
   const isValid =
     [sets, reps.min, reps.max].every((it) => Number.isInteger(it) && it > 0) &&
     reps.min <= reps.max &&
@@ -201,23 +222,20 @@ export const ExerciseEditor: React.FC<Props> = ({
           </div>
           <div className={style.editorRow}>
             <span>Effort</span>
-            <select
-              aria-label="Effort"
-              className={style.select}
-              value={drafts[index].effort}
-              onChange={(event) =>
-                updateDraft(index, { effort: event.target.value })
+            <EffortOptions
+              selected={drafts[index].effort}
+              onSelect={(label) =>
+                updateDraft(index, {
+                  effort: toggleEffort(drafts[index].effort, label),
+                })
               }
-              data-testid="edit-effort-select"
-            >
-              {EFFORT_TARGETS.map((it) => (
-                <option key={it}>{it}</option>
-              ))}
-            </select>
+              testIdPrefix="edit-effort"
+            />
             {index === 0 && (
               <HelpButton title="Effort" data-testid="help-effort-button">
                 <p>How hard the sets should be:</p>
                 <EffortHelp />
+                <p>You can choose one or two of them.</p>
               </HelpButton>
             )}
           </div>
